@@ -49,6 +49,8 @@ header .sub{color:#6b7a70;font-size:14px;white-space:nowrap}
 .toolbar button:hover{background:#1f4a3a}
 body.viewer .controls,body.viewer .search,body.viewer #crumb{display:none!important}
 body.viewer{pointer-events:none}
+#viewerlock{display:none;position:fixed;inset:0;z-index:50;touch-action:none;background:transparent}
+body.viewer #viewerlock{display:block;pointer-events:auto}
 #crumb{position:fixed;left:18px;bottom:18px;z-index:20;max-width:min(620px,80vw);background:rgba(255,255,255,.94);
  border:1px solid #e2e8e3;border-radius:14px;padding:9px 15px;font-size:15px;color:#40534a;
  box-shadow:0 3px 14px rgba(23,53,42,.12);display:none}
@@ -86,6 +88,7 @@ body.viewer{pointer-events:none}
   </div>
 </div>
 
+<div id="viewerlock"></div>
 <div id="crumb"></div>
 
 <script>
@@ -319,6 +322,8 @@ render(false); home();
   }
   if (isViewer){
     document.body.classList.add('viewer');
+    ['touchmove','wheel','gesturestart','dblclick'].forEach(ev =>
+      document.addEventListener(ev, e => e.preventDefault(), {passive: false}));
   } else {
     const _toggle = toggle;
     toggle = function(node){ _toggle(node); send(); };
@@ -377,6 +382,8 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { al
   }
   if (isViewer){
     document.body.classList.add('viewer');
+    ['touchmove','wheel','gesturestart','dblclick'].forEach(ev =>
+      document.addEventListener(ev, e => e.preventDefault(), {passive: false}));
   } else {
     const _toggle = toggle;
     toggle = function(node){ _toggle(node); send(); };
