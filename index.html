@@ -115,7 +115,7 @@ const view = document.getElementById('view'), world = document.getElementById('w
 let uid = 0; const all = [];
 (function prep(node, depth, branch, parent){
   node.id = uid++; node.depth = depth; node.branch = branch; node.parent = parent;
-  node.open = depth < 1; all.push(node);
+  node.open = false; all.push(node);
   (node.c || []).forEach((ch, i) => prep(ch, depth + 1, depth === 0 ? i : branch, node));
 })(DATA, 0, 0, null);
 
@@ -227,8 +227,8 @@ function fit(){
 }
 function home(){
   const pos = layout(), root = pos.get(DATA.id);
-  scale = view.clientWidth < 700 ? .58 : .82;
-  tx = view.clientWidth < 700 ? 84 : 115; ty = view.clientHeight / 2 - root.y * scale; apply();
+  scale = view.clientWidth < 700 ? .72 : .9;
+  tx = view.clientWidth < 700 ? Math.max(84, view.clientWidth/2 - nodeW(DATA)*scale/2) : 115; ty = view.clientHeight / 2 - root.y * scale; apply();
 }
 function zoomAt(cx, cy, f){
   const ns = Math.min(2.4, Math.max(.1, scale * f));
@@ -257,7 +257,7 @@ view.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.clientX, e.cl
 document.getElementById('zin').onclick = () => zoomAt(view.clientWidth / 2, view.clientHeight / 2, 1.28);
 document.getElementById('zout').onclick = () => zoomAt(view.clientWidth / 2, view.clientHeight / 2, .78);
 document.getElementById('expand').onclick = () => { all.forEach(n => n.open = true); render(); };
-document.getElementById('collapse').onclick = () => { all.forEach(n => n.open = n.depth < 1); render(); setTimeout(fit, 480); };
+document.getElementById('collapse').onclick = () => { all.forEach(n => n.open = false); render(); setTimeout(fit, 480); };
 document.getElementById('fit').onclick = fit;
 document.getElementById('home').onclick = home;
 qEl.addEventListener('input', () => {
