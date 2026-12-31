@@ -47,6 +47,8 @@ header .sub{color:#6b7a70;font-size:14px;white-space:nowrap}
 .toolbar button{background:#17352a;color:#f4efe2;border:none;border-radius:999px;padding:9px 17px;
  font-family:inherit;font-size:15px;cursor:pointer;box-shadow:0 3px 12px rgba(23,53,42,.3)}
 .toolbar button:hover{background:#1f4a3a}
+body.viewer .controls,body.viewer .search,body.viewer #crumb{display:none!important}
+body.viewer{pointer-events:none}
 #crumb{position:fixed;left:18px;bottom:18px;z-index:20;max-width:min(620px,80vw);background:rgba(255,255,255,.94);
  border:1px solid #e2e8e3;border-radius:14px;padding:9px 15px;font-size:15px;color:#40534a;
  box-shadow:0 3px 14px rgba(23,53,42,.12);display:none}
@@ -277,8 +279,118 @@ document.addEventListener('keydown', e => {
 });
 render(false); home();
 
+/* ===== লাইভ প্রেজেন্টার মোড (ব্যাজ/বোতাম ছাড়া) ===== */
+(function(){
+  const params = new URLSearchParams(location.search);
+  const presentKey = params.get('present');
+  const isViewer = params.has('watch');
+  if (!presentKey && !isViewer) return;
+  const WS_URL = 'wss://mindmap-live.tareqrayhan1.workers.dev/ws?room=main';
+  let ws = null, sendTimer = null;
+  function stateMsg(){
+    const open = all.filter(n => n.open).map(n => n.id);
+    const cx = (view.clientWidth / 2 - tx) / scale, cy = (view.clientHeight / 2 - ty) / scale;
+    return JSON.stringify({type: 'state', open, scale, cx, cy});
+  }
+  function send(){
+    if (!ws || ws.readyState !== 1) return;
+    clearTimeout(sendTimer);
+    sendTimer = setTimeout(() => { try { ws.send(stateMsg()); } catch(e){} }, 70);
+  }
+  function applyState(m){
+    const openSet = new Set(m.open);
+    let changed = false;
+    all.forEach(n => { const o = openSet.has(n.id); if (n.open !== o){ n.open = o; changed = true; } });
+    if (changed) render();
+    scale = m.scale;
+    tx = view.clientWidth / 2 - m.cx * scale;
+    ty = view.clientHeight / 2 - m.cy * scale;
+    apply();
+  }
+  function connect(){
+    ws = new WebSocket(WS_URL + (presentKey ? '&role=presenter&key=' + encodeURIComponent(presentKey) : '&role=viewer'));
+    ws.onopen = () => { if (presentKey) send(); };
+    ws.onmessage = e => {
+      let m; try { m = JSON.parse(e.data); } catch(err){ return; }
+      if (m.type === 'state' && isViewer) applyState(m);
+    };
+    ws.onclose = () => setTimeout(connect, 2000);
+    ws.onerror = () => { try { ws.close(); } catch(e){} };
+  }
+  if (isViewer){
+    document.body.classList.add('viewer');
+  } else {
+    const _toggle = toggle;
+    toggle = function(node){ _toggle(node); send(); };
+    document.getElementById('expand').addEventListener('click', send);
+    document.getElementById('collapse').addEventListener('click', () => setTimeout(send, 520));
+    document.getElementById('zin').addEventListener('click', send);
+    document.getElementById('zout').addEventListener('click', send);
+    view.addEventListener('pointermove', send);
+    view.addEventListener('wheel', send, {passive: true});
+    setInterval(send, 5000);
+  }
+  connect();
+})();
+
+
 
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { all.forEach(n => n._w = 0); els.forEach((el, id) => el.style.width = nodeW(all[id]) + 'px'); render(false); home();
+
+/* ===== লাইভ প্রেজেন্টার মোড (ব্যাজ/বোতাম ছাড়া) ===== */
+(function(){
+  const params = new URLSearchParams(location.search);
+  const presentKey = params.get('present');
+  const isViewer = params.has('watch');
+  if (!presentKey && !isViewer) return;
+  const WS_URL = 'wss://mindmap-live.tareqrayhan1.workers.dev/ws?room=main';
+  let ws = null, sendTimer = null;
+  function stateMsg(){
+    const open = all.filter(n => n.open).map(n => n.id);
+    const cx = (view.clientWidth / 2 - tx) / scale, cy = (view.clientHeight / 2 - ty) / scale;
+    return JSON.stringify({type: 'state', open, scale, cx, cy});
+  }
+  function send(){
+    if (!ws || ws.readyState !== 1) return;
+    clearTimeout(sendTimer);
+    sendTimer = setTimeout(() => { try { ws.send(stateMsg()); } catch(e){} }, 70);
+  }
+  function applyState(m){
+    const openSet = new Set(m.open);
+    let changed = false;
+    all.forEach(n => { const o = openSet.has(n.id); if (n.open !== o){ n.open = o; changed = true; } });
+    if (changed) render();
+    scale = m.scale;
+    tx = view.clientWidth / 2 - m.cx * scale;
+    ty = view.clientHeight / 2 - m.cy * scale;
+    apply();
+  }
+  function connect(){
+    ws = new WebSocket(WS_URL + (presentKey ? '&role=presenter&key=' + encodeURIComponent(presentKey) : '&role=viewer'));
+    ws.onopen = () => { if (presentKey) send(); };
+    ws.onmessage = e => {
+      let m; try { m = JSON.parse(e.data); } catch(err){ return; }
+      if (m.type === 'state' && isViewer) applyState(m);
+    };
+    ws.onclose = () => setTimeout(connect, 2000);
+    ws.onerror = () => { try { ws.close(); } catch(e){} };
+  }
+  if (isViewer){
+    document.body.classList.add('viewer');
+  } else {
+    const _toggle = toggle;
+    toggle = function(node){ _toggle(node); send(); };
+    document.getElementById('expand').addEventListener('click', send);
+    document.getElementById('collapse').addEventListener('click', () => setTimeout(send, 520));
+    document.getElementById('zin').addEventListener('click', send);
+    document.getElementById('zout').addEventListener('click', send);
+    view.addEventListener('pointermove', send);
+    view.addEventListener('wheel', send, {passive: true});
+    setInterval(send, 5000);
+  }
+  connect();
+})();
+
 
  });
 </script>
